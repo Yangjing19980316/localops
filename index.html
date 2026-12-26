@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalOps 本地商家经营看板</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1a1a1a}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:24px;margin:8px 0 4px}.sub{color:#666;font-size:14px;margin-bottom:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+button,label.btn{background:#1677ff;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
+button.ghost{background:#fff;color:#1677ff;border:1px solid #1677ff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card .v{font-size:24px;font-weight:700}.card .k{color:#888;font-size:13px;margin-top:4px}
+.panel{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow-x:auto}
+.panel h2{font-size:17px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #eee}th:first-child,td:first-child{text-align:left}
+.bad{color:#d4380d;font-weight:700}.warn{background:#fff2e8}
+.alert{border-left:4px solid #d4380d;background:#fff7f2;padding:10px 12px;margin-bottom:10px;border-radius:6px;font-size:14px}
+.alert button{background:#fff;color:#1677ff;border:1px solid #1677ff;padding:4px 10px;font-size:13px;margin-left:8px}
+canvas{width:100%;height:260px}
+.foot{color:#999;font-size:12px;text-align:center;padding:12px}
+</style></head><body><div class="wrap">
+<h1>LocalOps 本地商家经营看板</h1>
+<div class="sub">导入商家经营表格，自动出总览、排名和异常提醒。数据只在本地浏览器处理，不上传。</div>
+<div class="bar">
+<button onclick="loadDemo()">加载演示数据</button>
+<label class="btn">导入CSV<input type="file" accept=".csv" style="display:none" onchange="importCsv(this)"></label>
+<button class="ghost" onclick="window.print()">导出/打印</button>
+</div>
+<div id="app"><div class="panel">点「加载演示数据」开始，或导入你自己的CSV（列：日期、商家、支付金额、核销金额、退款金额、预估佣金）。</div></div>
+<div class="foot">LocalOps 开源演示版 · 合成数据，不含真实商家信息</div>
+</div>
+<script>
+const DEMO_CSV = "日期,商家,支付金额,核销金额,退款金额,预估佣金\n2026-12-01,示例餐饮A,2624,1213,419,12.13\n2026-12-01,示例KTV B,3086,2525,989,252.5\n2026-12-01,示例酒店C,2224,1657,139,0\n2026-12-01,示例车检D,4382,2481,1274,248.1\n2026-12-01,示例茶饮E,4057,3278,1340,163.9\n2026-12-01,示例台球F,4411,2975,711,0\n2026-12-02,示例餐饮A,3415,2728,635,27.28\n2026-12-02,示例KTV B,4327,4018,798,0\n2026-12-02,示例酒店C,7024,3500,2732,350.0\n2026-12-02,示例车检D,5133,4381,1754,438.1\n2026-12-02,示例茶饮E,2845,2664,3864,266.4\n2026-12-02,示例台球F,5603,4844,1666,145.32\n2026-12-03,示例餐饮A,3950,3169,269,31.69\n2026-12-03,示例KTV B,5541,5223,2172,0\n2026-12-03,示例酒店C,7027,4138,2138,124.14\n2026-12-03,示例车检D,3464,2199,463,65.97\n2026-12-03,示例茶饮E,1969,1485,233,14.85\n2026-12-03,示例台球F,3477,2368,549,236.8\n2026-12-04,示例餐饮A,4398,3484,1702,0\n2026-12-04,示例KTV B,4552,3918,1693,195.9\n2026-12-04,示例酒店C,5186,2505,2153,250.5\n2026-12-04,示例车检D,5955,3312,1486,165.6\n2026-12-04,示例茶饮E,3140,1828,466,182.8\n2026-12-04,示例台球F,5104,4203,1129,420.3\n2026-12-05,示例餐饮A,7343,4633,3296,46.33\n2026-12-05,示例KTV B,8885,4402,611,0\n2026-12-05,示例酒店C,3304,2523,1212,126.15\n2026-12-05,示例车检D,1840,1181,530,59.05\n2026-12-05,示例茶饮E,4919,4601,1939,0\n2026-12-05,示例台球F,2676,2116,708,63.48\n2026-12-06,示例餐饮A,6373,3223,1426,161.15\n2026-12-06,示例KTV B,853,790,341,23.7\n2026-12-06,示例酒店C,3727,2623,344,78.69\n2026-12-06,示例车检D,4058,2136,1440,213.6\n2026-12-06,示例茶饮E,809,606,198,0\n2026-12-06,示例台球F,6747,6000,2581,180.0\n2026-12-07,示例餐饮A,4723,2262,1894,0\n2026-12-07,示例KTV B,2203,1797,829,179.7\n2026-12-07,示例酒店C,2860,1470,686,147.0\n2026-12-07,示例车检D,3505,2041,1398,102.05\n2026-12-07,示例茶饮E,4270,3904,1503,39.04\n2026-12-07,示例台球F,5907,3836,1882,115.08\n2026-12-08,示例餐饮A,7977,7177,1839,71.77\n2026-12-08,示例KTV B,4481,2159,261,215.9\n2026-12-08,示例酒店C,4570,3401,241,0\n2026-12-08,示例车检D,4550,2200,284,66.0\n2026-12-08,示例茶饮E,1960,1385,316,69.25\n2026-12-08,示例台球F,4310,3101,1462,310.1\n2026-12-09,示例餐饮A,8544,4882,2043,244.1\n2026-12-09,示例KTV B,3919,1948,1228,58.44\n2026-12-09,示例酒店C,7739,5073,3061,0\n2026-12-09,示例车检D,2412,1158,823,0\n2026-12-09,示例茶饮E,4873,2659,1288,26.59\n2026-12-09,示例台球F,7712,4177,1812,0\n2026-12-10,示例餐饮A,8060,6883,3162,0\n2026-12-10,示例KTV B,1628,1263,433,0\n2026-12-10,示例酒店C,2328,2125,906,21.25\n2026-12-10,示例车检D,7458,5167,1010,258.35\n2026-12-10,示例茶饮E,1760,936,89,46.8\n2026-12-10,示例台球F,5145,4698,1873,140.94\n2026-12-11,示例餐饮A,7730,6170,2645,617.0\n2026-12-11,示例KTV B,8773,4626,1479,0\n2026-12-11,示例酒店C,1798,1481,131,148.1\n2026-12-11,示例车检D,8611,6039,3367,60.39\n2026-12-11,示例茶饮E,1731,1610,142,16.1\n2026-12-11,示例台球F,1922,1436,615,14.36\n2026-12-12,示例餐饮A,7415,3781,3011,37.81\n2026-12-12,示例KTV B,1451,1102,315,110.2\n2026-12-12,示例酒店C,5983,5488,787,164.64\n2026-12-12,示例车检D,4710,2745,482,82.35\n2026-12-12,示例茶饮E,8291,5041,2908,0\n2026-12-12,示例台球F,952,646,427,0\n2026-12-13,示例餐饮A,2000,1437,504,14.37\n2026-12-13,示例KTV B,6518,5803,2618,174.09\n2026-12-13,示例酒店C,5469,2892,2097,86.76\n2026-12-13,示例车检D,928,727,252,0\n2026-12-13,示例茶饮E,3000,1746,1217,174.6\n2026-12-13,示例台球F,3346,1961,976,58.83\n2026-12-14,示例餐饮A,4135,3282,1617,328.2\n2026-12-14,示例KTV B,8804,5067,3638,0\n2026-12-14,示例酒店C,2312,1773,882,0\n2026-12-14,示例车检D,858,529,87,15.87\n2026-12-14,示例茶饮E,3447,2828,933,141.4\n2026-12-14,示例台球F,958,484,410,4.84\n2026-12-15,示例餐饮A,1390,1205,393,12.05\n2026-12-15,示例KTV B,7841,4028,1358,0\n2026-12-15,示例酒店C,6662,3697,998,0\n2026-12-15,示例车检D,6594,5539,2661,276.95\n2026-12-15,示例茶饮E,3332,3041,482,30.41\n2026-12-15,示例台球F,3700,3295,221,98.85\n2026-12-16,示例餐饮A,7545,6421,2984,64.21\n2026-12-16,示例KTV B,5171,2738,1709,136.9\n2026-12-16,示例酒店C,1434,1260,199,63.0\n2026-12-16,示例车检D,6528,3933,2403,39.33\n2026-12-16,示例茶饮E,4452,2056,566,61.68\n2026-12-16,示例台球F,5364,4731,2342,141.93\n2026-12-17,示例餐饮A,6553,5050,1375,505.0\n2026-12-17,示例KTV B,6225,5724,598,171.72\n2026-12-17,示例酒店C,3725,2757,1651,0\n2026-12-17,示例车检D,2576,1927,484,57.81\n2026-12-17,示例茶饮E,7949,5986,2023,299.3\n2026-12-17,示例台球F,3914,2259,1305,0\n2026-12-18,示例餐饮A,4028,2546,314,76.38\n2026-12-18,示例KTV B,5943,4645,593,139.35\n2026-12-18,示例酒店C,5867,4596,1058,137.88\n2026-12-18,示例车检D,2885,1574,911,78.7\n2026-12-18,示例茶饮E,3651,2766,622,276.6\n2026-12-18,示例台球F,806,485,108,48.5\n2026-12-19,示例餐饮A,6079,4148,1379,41.48\n2026-12-19,示例KTV B,8552,7242,3710,72.42\n2026-12-19,示例酒店C,2189,1295,690,129.5\n2026-12-19,示例车检D,6291,3124,2710,31.24\n2026-12-19,示例茶饮E,5885,3309,763,0\n2026-12-19,示例台球F,1557,891,373,0\n2026-12-20,示例餐饮A,8261,5429,2494,54.29\n2026-12-20,示例KTV B,7091,4943,1046,0\n2026-12-20,示例酒店C,2546,2136,350,213.6\n2026-12-20,示例车检D,8411,3996,1258,0\n2026-12-20,示例茶饮E,0,0,1952,0\n2026-12-20,示例台球F,5998,5548,2438,554.8\n2026-12-21,示例餐饮A,7791,6741,2096,67.41\n2026-12-21,示例KTV B,8577,5789,3008,173.67\n2026-12-21,示例酒店C,8739,6671,1396,0\n2026-12-21,示例车检D,5481,3109,1010,310.9\n2026-12-21,示例茶饮E,0,0,302,0\n2026-12-21,示例台球F,4305,2075,917,207.5\n2026-12-22,示例餐饮A,8433,5547,1119,277.35\n2026-12-22,示例KTV B,7181,6480,2036,0\n2026-12-22,示例酒店C,7032,4841,3003,145.23\n2026-12-22,示例车检D,7189,6302,3101,315.1\n2026-12-22,示例茶饮E,0,0,702,0\n2026-12-22,示例台球F,1275,821,404,41.05\n2026-12-23,示例餐饮A,3504,3049,1464,304.9\n2026-12-23,示例KTV B,1241,1121,355,0\n2026-12-23,示例酒店C,2175,1677,226,83.85\n2026-12-23,示例车检D,3777,1794,761,17.94\n2026-12-23,示例茶饮E,0,0,2924,0\n2026-12-23,示例台球F,5358,4425,2050,132.75\n2026-12-24,示例餐饮A,2141,1466,748,0\n2026-12-24,示例KTV B,6533,3672,505,0\n2026-12-24,示例酒店C,1308,1209,169,0\n2026-12-24,示例车检D,3296,1876,789,0\n2026-12-24,示例茶饮E,0,0,666,0\n2026-12-24,示例台球F,3549,2672,1545,0\n2026-12-25,示例餐饮A,3483,3247,324,0\n2026-12-25,示例KTV B,5911,4361,2442,218.05\n2026-12-25,示例酒店C,7298,6719,943,671.9\n2026-12-25,示例车检D,4778,2393,1715,239.3\n2026-12-25,示例茶饮E,0,0,769,0\n2026-12-25,示例台球F,6488,4647,2041,0\n2026-12-26,示例餐饮A,6390,2915,1393,145.75\n2026-12-26,示例KTV B,2529,1686,492,84.3\n2026-12-26,示例酒店C,3306,2207,1135,66.21\n2026-12-26,示例车检D,8721,5951,3316,595.1\n2026-12-26,示例茶饮E,0,0,770,0\n2026-12-26,示例台球F,5369,4782,792,239.1\n2026-12-27,示例餐饮A,7009,4332,1736,129.96\n2026-12-27,示例KTV B,3779,2621,725,78.63\n2026-12-27,示例酒店C,6376,3760,1839,112.8\n2026-12-27,示例车检D,966,684,122,6.84\n2026-12-27,示例茶饮E,0,0,2634,0\n2026-12-27,示例台球F,8841,5959,503,178.77\n2026-12-28,示例餐饮A,4430,2889,652,288.9\n2026-12-28,示例KTV B,6846,4700,1796,235.0\n2026-12-28,示例酒店C,6219,3892,1439,116.76\n2026-12-28,示例车检D,4918,2779,1664,83.37\n2026-12-28,示例茶饮E,0,0,1186,0\n2026-12-28,示例台球F,3938,2198,959,219.8\n";
+let rows=[];
+function parseCsv(text){
+  text=text.replace(/^\uFEFF/,'');
+  const lines=text.trim().split(/\r?\n/); const head=lines[0].split(',').map(s=>s.trim());
+  const idx=n=>head.findIndex(h=>h.includes(n));
+  const iD=idx('日期'),iM=idx('商家'),iP=idx('支付'),iR=idx('核销'),iF=idx('退款'),iC=idx('佣金');
+  return lines.slice(1).filter(l=>l.trim()).map(l=>{const c=l.split(',');
+    return {date:c[iD].trim(),merchant:c[iM].trim(),pay:+c[iP]||0,redeem:+c[iR]||0,refund:+c[iF]||0,commission:+c[iC]||0};});
+}
+function loadDemo(){rows=parseCsv(DEMO_CSV);render();}
+function importCsv(input){const f=input.files[0];if(!f)return;f.text().then(t=>{rows=parseCsv(t);render();});}
+const fmt=n=>'¥'+n.toLocaleString('zh-CN',{maximumFractionDigits:0});
+const pct=n=>(n*100).toFixed(1)+'%';
+function render(){
+  const sum=k=>rows.reduce((a,r)=>a+r[k],0);
+  const pay=sum('pay'),redeem=sum('redeem'),refund=sum('refund'),comm=sum('commission');
+  const byM={}; rows.forEach(r=>{byM[r.merchant]=byM[r.merchant]||{merchant:r.merchant,pay:0,redeem:0,refund:0,commission:0,days:[]};
+    const m=byM[r.merchant];m.pay+=r.pay;m.redeem+=r.redeem;m.refund+=r.refund;m.commission+=r.commission;m.days.push(r);});
+  const merchants=Object.values(byM).sort((a,b)=>b.redeem-a.redeem);
+  const maxRefundRate=Math.max(...merchants.map(m=>m.pay?m.refund/m.pay:0));
+  let h='<div class="cards">'
+    +[['总支付',fmt(pay)],['总核销',fmt(redeem)],['总退款',fmt(refund)],['总佣金',fmt(comm)],
+      ['核销率',pct(pay?redeem/pay:0)],['退款率',pct(pay?refund/pay:0)]]
+      .map(x=>`<div class="card"><div class="v">${x[1]}</div><div class="k">${x[0]}</div></div>`).join('')+'</div>';
+  h+='<div class="panel"><h2>商家排名（按核销）</h2><table><tr><th>商家</th><th>支付</th><th>核销</th><th>退款</th><th>佣金</th><th>核销率</th><th>退款率</th></tr>';
+  merchants.forEach(m=>{const rr=m.pay?m.refund/m.pay:0;
+    h+=`<tr class="${rr===maxRefundRate?'warn':''}"><td>${m.merchant}</td><td>${fmt(m.pay)}</td><td>${fmt(m.redeem)}</td><td>${fmt(m.refund)}</td><td class="${m.commission===0&&m.redeem>0?'bad':''}">${fmt(m.commission)}</td><td>${pct(m.pay?m.redeem/m.pay:0)}</td><td class="${rr===maxRefundRate?'bad':''}">${pct(rr)}</td></tr>`;});
+  h+='</table></div>';
+  h+='<div class="panel"><h2>每日趋势（支付/核销/退款）</h2><canvas id="chart" width="1000" height="260"></canvas></div>';
+  const alerts=[];
+  merchants.forEach(m=>{
+    const days=[...m.days].sort((a,b)=>a.date.localeCompare(b.date));
+    days.forEach((d,i)=>{
+      if(d.refund>d.redeem&&d.refund>0)alerts.push({t:`${m.merchant} ${d.date} 退款${fmt(d.refund)}超过核销${fmt(d.redeem)}`,s:`您好，看到咱们店${d.date}退款金额比核销还高，想跟您核对一下，是套餐下架了还是顾客集中退的？`});
+      if(i>0&&days[i-1].redeem>0){const ch=(d.redeem-days[i-1].redeem)/days[i-1].redeem;
+        if(Math.abs(ch)>0.5)alerts.push({t:`${m.merchant} ${d.date} 核销单日${ch>0?'暴涨':'暴跌'}${pct(Math.abs(ch))}`,s:`您好，咱们店${d.date}核销变化比较大，想确认下是活动带动的还是链接有调整？`});}
+    });
+    let zero=0;days.forEach(d=>{zero=d.pay===0?zero+1:0;
+      if(zero===3)alerts.push({t:`${m.merchant} 连续3天零支付（截至${d.date}）`,s:`您好，咱们店连续几天没有新订单了，链接和库存还正常吗？需要我帮您看看吗？`});});
+    if(m.redeem>0&&m.commission===0)alerts.push({t:`${m.merchant} 有核销${fmt(m.redeem)}但佣金为0`,s:`内部核查：${m.merchant}核销正常但佣金为0，先查绑定和费率设置。`});
+  });
+  h+='<div class="panel"><h2>异常提醒与跟进话术（'+alerts.length+'条）</h2>'
+    +(alerts.length?alerts.map((a,i)=>`<div class="alert">${a.t}<button onclick="copyText(${i})">复制话术</button><div id="s${i}" style="color:#555;margin-top:6px">${a.s}</div></div>`).join(''):'没有发现异常。')
+    +'</div>';
+  document.getElementById('app').innerHTML=h;
+  drawChart();
+}
+function copyText(i){navigator.clipboard.writeText(document.getElementById('s'+i).textContent).then(()=>alert('话术已复制'));}
+function drawChart(){
+  const byD={};rows.forEach(r=>{byD[r.date]=byD[r.date]||{pay:0,redeem:0,refund:0};
+    byD[r.date].pay+=r.pay;byD[r.date].redeem+=r.redeem;byD[r.date].refund+=r.refund;});
+  const dates=Object.keys(byD).sort();const cv=document.getElementById('chart');if(!cv)return;
+  const ctx=cv.getContext('2d');const W=cv.width,H=cv.height,pad=40;
+  const max=Math.max(...dates.flatMap(d=>[byD[d].pay,byD[d].redeem,byD[d].refund]))*1.1;
+  const series=[['pay','#1677ff','支付'],['redeem','#52c41a','核销'],['refund','#d4380d','退款']];
+  ctx.clearRect(0,0,W,H);ctx.font='13px sans-serif';
+  series.forEach(([k,color,label],si)=>{
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    dates.forEach((d,i)=>{const x=pad+i*(W-2*pad)/Math.max(1,dates.length-1);const y=H-pad-(byD[d][k]/max)*(H-2*pad);
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    ctx.stroke();ctx.fillText(label,pad+si*70,20);});
+  ctx.fillStyle='#888';
+  dates.forEach((d,i)=>{if(i%3===0){const x=pad+i*(W-2*pad)/Math.max(1,dates.length-1);ctx.fillText(d.slice(5),x-16,H-12);}});
+}
+loadDemo();
+</script></body></html>
